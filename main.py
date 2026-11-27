@@ -143,9 +143,16 @@ async def get_episodes(url: str, debug: int = 0):
         raise HTTPException(status_code=502, detail=f"Gagal menghubungi sumber: {e}")
 
     if resp.status_code != 200:
+        _s = BeautifulSoup(resp.text, "html.parser")
         raise HTTPException(
             status_code=resp.status_code,
-            detail=f"Sumber membalas HTTP {resp.status_code}",
+            detail={
+                "message": f"Sumber membalas HTTP {resp.status_code}",
+                "page_title": _s.title.get_text(strip=True) if _s.title else "",
+                "server": resp.headers.get("server", ""),
+                "cf_ray": resp.headers.get("cf-ray", ""),
+                "html_preview": resp.text[:300],
+            },
         )
 
     episodes, used, soup = parse_episodes(resp.text, str(resp.url))
